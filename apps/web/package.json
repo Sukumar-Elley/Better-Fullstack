@@ -45,7 +45,7 @@
     "date-fns": "^4.1.0",
     "geist": "^1.7.0",
     "gray-matter": "^4.0.3",
-    "lucide-react": "^0.562.0",
+    "lucide-react": "^1.14.0",
     "mdast-util-to-string": "^4.0.0",
     "mdast-util-toc": "^7.1.0",
     "motion": "^12.38.0",
