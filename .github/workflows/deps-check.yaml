@@ -162,7 +162,7 @@ jobs:
 
       - name: Create Pull Request
         if: steps.pending.outputs.has_changes == 'true' && (steps.check.outputs.effective_update_mode == 'patch-minor' || steps.check.outputs.effective_update_mode == 'all')
-        uses: peter-evans/create-pull-request@v6
+        uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ secrets.PAT_WORKFLOW }}
           commit-message: "chore(deps): update dependency versions"
