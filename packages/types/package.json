@@ -1,0 +1,65 @@
+{
+  "name": "@better-fullstack/types",
+  "version": "1.6.3",
+  "description": "TypeScript types and schemas for Better Fullstack CLI",
+  "keywords": [
+    "better-fullstack",
+    "cli",
+    "schemas",
+    "types",
+    "typescript"
+  ],
+  "homepage": "https://better-fullstack-web.vercel.app/",
+  "license": "MIT",
+  "author": "Marve10s",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Marve10s/Better-Fullstack.git",
+    "directory": "packages/types"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "./schemas": {
+      "types": "./dist/schemas.d.mts",
+      "default": "./dist/schemas.mjs"
+    },
+    "./json-schema": {
+      "types": "./dist/json-schema.d.mts",
+      "default": "./dist/json-schema.mjs"
+    },
+    "./defaults": {
+      "types": "./dist/defaults.d.mts",
+      "default": "./dist/defaults.mjs"
+    },
+    "./stack-translation": {
+      "types": "./dist/stack-translation.d.mts",
+      "default": "./dist/stack-translation.mjs"
+    },
+    "./types": {
+      "types": "./dist/types.d.mts",
+      "default": "./dist/types.mjs"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "lint": "oxlint . && tsc --noEmit",
+    "prepublishOnly": "bun run build"
+  },
+  "dependencies": {
+    "zod": "4.3.6"
+  },
+  "devDependencies": {
+    "tsdown": "^0.17.2",
+    "typescript": "^5.9.3"
+  }
+}

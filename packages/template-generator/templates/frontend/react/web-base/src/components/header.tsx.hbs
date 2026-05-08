@@ -1,0 +1,81 @@
+{{#if (includes frontend "next")}}
+"use client";
+import Link from "next/link";
+{{else if (or (includes frontend "react-router") (includes frontend "react-vite"))}}
+import { NavLink } from "react-router";
+{{else if (or (includes frontend "tanstack-router") (includes frontend "tanstack-start"))}}
+import { Link } from "@tanstack/react-router";
+{{/if}}
+{{#unless (includes frontend "tanstack-start")}}
+import { ModeToggle } from "./mode-toggle";
+{{/unless}}
+{{#if (or
+  (and (ne auth "none") (ne auth "clerk") (ne backend "convex") (or (eq auth "better-auth") (includes frontend "next")))
+  (and (eq auth "clerk") (eq backend "self") (or (includes frontend "next") (includes frontend "tanstack-start")))
+)}}
+import UserMenu from "./user-menu";
+{{/if}}
+
+export default function Header() {
+  const links = [
+    { to: "/", label: "Home" },
+    {{#if (ne auth "none")}}
+      { to: "/dashboard", label: "Dashboard" },
+    {{/if}}
+    {{#if (includes examples "ai")}}
+    { to: "/ai", label: "AI Chat" },
+    {{/if}}
+  ] as const;
+
+  return (
+    <div>
+      <div className="flex flex-row items-center justify-between px-2 py-1">
+        <nav className="flex gap-4 text-lg">
+          {links.map(({ to, label }) => {
+            {{#if (includes frontend "next")}}
+            return (
+              <Link key={to} href={to}>
+                {label}
+              </Link>
+            );
+            {{else if (or (includes frontend "react-router") (includes frontend "react-vite"))}}
+            return (
+              <NavLink
+                key={to}
+                to={to}
+                className={({ isActive }) => isActive ? "font-bold" : ""}
+                end
+              >
+                {label}
+              </NavLink>
+            );
+            {{else if (or (includes frontend "tanstack-router") (includes frontend "tanstack-start"))}}
+            return (
+              <Link
+                key={to}
+                to={to}
+              >
+                {label}
+              </Link>
+            );
+            {{else}}
+            return null;
+            {{/if}}
+          })}
+        </nav>
+        <div className="flex items-center gap-2">
+          {{#unless (includes frontend "tanstack-start")}}
+          <ModeToggle />
+          {{/unless}}
+          {{#if (or
+            (and (ne auth "none") (ne auth "clerk") (ne backend "convex") (or (eq auth "better-auth") (includes frontend "next")))
+            (and (eq auth "clerk") (eq backend "self") (or (includes frontend "next") (includes frontend "tanstack-start")))
+          )}}
+          <UserMenu />
+          {{/if}}
+        </div>
+      </div>
+      <hr />
+    </div>
+  );
+}

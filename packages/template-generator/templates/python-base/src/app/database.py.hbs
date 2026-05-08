@@ -1,0 +1,95 @@
+{{#if (ne pythonOrm "none")}}
+{{#if (eq pythonOrm "sqlalchemy")}}
+"""Database configuration and session management."""
+
+import os
+from collections.abc import Generator
+
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session, sessionmaker
+
+from app.models import Base
+
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./app.db")
+
+# For SQLite, we need check_same_thread=False for async usage
+connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
+
+engine = create_engine(DATABASE_URL, connect_args=connect_args, echo=False)
+
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+
+def get_db() -> Generator[Session, None, None]:
+    """Get database session dependency."""
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+def init_db() -> None:
+    """Initialize database tables."""
+    Base.metadata.create_all(bind=engine)
+{{/if}}
+{{#if (eq pythonOrm "sqlmodel")}}
+"""Database configuration and session management."""
+
+import os
+from collections.abc import Generator
+
+from sqlmodel import Session, SQLModel, create_engine
+
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./app.db")
+
+# For SQLite, we need check_same_thread=False for async usage
+connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
+
+engine = create_engine(DATABASE_URL, connect_args=connect_args, echo=False)
+
+
+def get_db() -> Generator[Session, None, None]:
+    """Get database session dependency."""
+    with Session(engine) as session:
+        yield session
+
+
+def init_db() -> None:
+    """Initialize database tables."""
+    # Import models to ensure they are registered with SQLModel
+    from app import models  # noqa: F401
+
+    SQLModel.metadata.create_all(engine)
+{{/if}}
+{{#if (eq pythonOrm "tortoise-orm")}}
+"""Database configuration for Tortoise ORM."""
+
+import os
+
+from tortoise import Tortoise
+
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite://app.db")
+
+TORTOISE_ORM = {
+    "connections": {"default": DATABASE_URL},
+    "apps": {
+        "models": {
+            "models": ["app.models", "aerich.models"],
+            "default_connection": "default",
+        },
+    },
+}
+
+
+async def init_db() -> None:
+    """Initialize Tortoise ORM."""
+    await Tortoise.init(config=TORTOISE_ORM)
+    await Tortoise.generate_schemas()
+
+
+async def close_db() -> None:
+    """Close Tortoise ORM connections."""
+    await Tortoise.close_connections()
+{{/if}}
+{{/if}}

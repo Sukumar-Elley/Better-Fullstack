@@ -1,0 +1,17 @@
+{
+  "title": "Better Fullstack",
+  "pages": [
+    "index",
+    "roadmap",
+    "---Start Here---",
+    "getting-started",
+    "---CLI---",
+    "cli",
+    "---Ecosystems---",
+    "ecosystems",
+    "---AI Agents---",
+    "ai",
+    "---Reference---",
+    "reference"
+  ]
+}

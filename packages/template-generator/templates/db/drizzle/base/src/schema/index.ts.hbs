@@ -1,0 +1,5 @@
+{{#if (or (eq auth "better-auth") (eq auth "nextauth"))}}
+export * from "./auth";
+{{else}}
+export * from "./example";
+{{/if}}

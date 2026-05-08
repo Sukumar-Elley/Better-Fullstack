@@ -1,0 +1,167 @@
+import { Outlet, HeadContent, Scripts, createRootRoute, Link } from "@tanstack/react-router";
+import { Analytics } from "@vercel/analytics/react";
+import { SpeedInsights } from "@vercel/speed-insights/react";
+import { lazy, Suspense, type ReactNode } from "react";
+
+import { Navbar } from "@/components/navbar";
+import Providers from "@/components/providers";
+import {
+  DEFAULT_DESCRIPTION,
+  DEFAULT_OG_IMAGE_ALT,
+  DEFAULT_OG_IMAGE_HEIGHT,
+  DEFAULT_OG_IMAGE_URL,
+  DEFAULT_OG_IMAGE_WIDTH,
+  DEFAULT_ROBOTS,
+  DEFAULT_X_IMAGE_URL,
+  SITE_NAME,
+  canonicalUrl,
+  siteJsonLd,
+} from "@/lib/seo";
+import { THEME_STORAGE_KEY } from "@/lib/theme";
+import "@/styles/global.css";
+
+const DARK_THEME_COLOR = "#050505";
+const LIGHT_THEME_COLOR = "#ffffff";
+const THEME_INIT_SCRIPT = `
+(() => {
+  try {
+    const stored = window.localStorage.getItem("${THEME_STORAGE_KEY}");
+    const theme = stored === "light" || stored === "dark" || stored === "system" ? stored : "system";
+    const resolved =
+      theme === "system"
+        ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+        : theme;
+    const root = document.documentElement;
+    root.classList.toggle("dark", resolved === "dark");
+    root.dataset.theme = resolved;
+    root.style.colorScheme = resolved;
+    root.style.backgroundColor = resolved === "dark" ? "${DARK_THEME_COLOR}" : "${LIGHT_THEME_COLOR}";
+    const metaThemeColor = document.querySelector('meta[name="theme-color"]');
+    if (metaThemeColor) {
+      metaThemeColor.setAttribute(
+        "content",
+        resolved === "dark" ? "${DARK_THEME_COLOR}" : "${LIGHT_THEME_COLOR}",
+      );
+    }
+  } catch {}
+})();
+`;
+const themeInitMarkup = { __html: THEME_INIT_SCRIPT };
+const siteJsonLdMarkup = { __html: JSON.stringify(siteJsonLd) };
+
+const ChangelogWidget = lazy(async () => {
+  const mod = await import("@/components/changelog-widget");
+  return { default: mod.ChangelogWidget };
+});
+
+function NotFoundComponent() {
+  return (
+    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 p-8 text-center">
+      <h1 className="font-bold text-4xl text-foreground">404</h1>
+      <p className="text-muted-foreground">The page you're looking for doesn't exist.</p>
+      <Link
+        to="/"
+        className="rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground text-sm transition-colors hover:bg-primary/90"
+      >
+        Go Home
+      </Link>
+    </div>
+  );
+}
+
+export const Route = createRootRoute({
+  notFoundComponent: NotFoundComponent,
+  head: () => ({
+    meta: [
+      { charSet: "utf-8" },
+      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { title: SITE_NAME },
+      {
+        name: "description",
+        content: DEFAULT_DESCRIPTION,
+      },
+      { name: "robots", content: DEFAULT_ROBOTS },
+      { name: "googlebot", content: DEFAULT_ROBOTS },
+      { name: "theme-color", content: "#050505" },
+      { name: "application-name", content: SITE_NAME },
+      {
+        name: "keywords",
+        content:
+          "fullstack, CLI, scaffolding, boilerplate, starter kit, project generator, TypeScript, Rust, Python, Go, Next.js, Nuxt, SvelteKit, Astro, Angular, Solid, React, Vite, Hono, Elysia, Express, FastAPI, Django, Axum, Actix, Gin, Drizzle, Prisma, tRPC, oRPC, Better-Auth, Convex, Turborepo, monorepo, auth, payments, AI, deploy, Docker, Tauri, Expo, React Native, create-t3-app alternative",
+      },
+      { property: "og:title", content: SITE_NAME },
+      {
+        property: "og:description",
+        content: DEFAULT_DESCRIPTION,
+      },
+      { property: "og:url", content: canonicalUrl("/") },
+      { property: "og:image", content: DEFAULT_OG_IMAGE_URL },
+      { property: "og:image:alt", content: DEFAULT_OG_IMAGE_ALT },
+      { property: "og:image:width", content: String(DEFAULT_OG_IMAGE_WIDTH) },
+      { property: "og:image:height", content: String(DEFAULT_OG_IMAGE_HEIGHT) },
+      { property: "og:site_name", content: SITE_NAME },
+      { property: "og:locale", content: "en_US" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: SITE_NAME },
+      {
+        name: "twitter:description",
+        content: DEFAULT_DESCRIPTION,
+      },
+      { name: "twitter:image", content: DEFAULT_X_IMAGE_URL },
+      { name: "twitter:image:alt", content: DEFAULT_OG_IMAGE_ALT },
+    ],
+    links: [
+      { rel: "canonical", href: canonicalUrl("/") },
+      { rel: "icon", href: "/favicon/favicon.svg", type: "image/svg+xml" },
+      { rel: "icon", href: "/favicon/favicon-96x96.png", sizes: "96x96", type: "image/png" },
+      { rel: "apple-touch-icon", href: "/favicon/apple-touch-icon.png" },
+      { rel: "manifest", href: "/favicon/site.webmanifest" },
+      {
+        rel: "preload",
+        href: "/fonts/Geist-Variable.woff2",
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous",
+      },
+      {
+        rel: "preload",
+        href: "/fonts/GeistMono-Variable.woff2",
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous",
+      },
+    ],
+  }),
+  component: RootComponent,
+});
+
+function RootComponent() {
+  return (
+    <RootDocument>
+      <Navbar />
+      <Outlet />
+      <Suspense fallback={null}>
+        <ChangelogWidget />
+      </Suspense>
+    </RootDocument>
+  );
+}
+
+function RootDocument({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en" className="font-sans" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={themeInitMarkup} />
+        <HeadContent />
+        <script type="application/ld+json" dangerouslySetInnerHTML={siteJsonLdMarkup} />
+      </head>
+      <body className="bg-background text-foreground">
+        <Providers>{children}</Providers>
+        <Analytics />
+        <SpeedInsights />
+        <Scripts />
+      </body>
+    </html>
+  );
+}

@@ -1,0 +1,613 @@
+package main
+
+import (
+{{#if (or (or (or (or (or (eq goWebFramework "gin") (eq goWebFramework "echo")) (eq goWebFramework "fiber")) (eq goWebFramework "chi")) (eq goApi "grpc-go")) (or (eq auth "go-better-auth") (ne goLogging "none")))}}
+	"os"
+{{/if}}
+{{#if (or (or (or (eq goWebFramework "gin") (eq goWebFramework "echo")) (eq goWebFramework "chi")) (and (eq auth "go-better-auth") (not (eq goWebFramework "fiber"))))}}
+	"net/http"
+{{/if}}
+
+{{#if (eq goWebFramework "gin")}}
+	"github.com/gin-gonic/gin"
+{{/if}}
+{{#if (eq goWebFramework "echo")}}
+	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v4/middleware"
+{{/if}}
+{{#if (eq goWebFramework "fiber")}}
+	"github.com/gofiber/fiber/v2"
+{{#if (eq auth "go-better-auth")}}
+	"github.com/gofiber/adaptor/v2"
+{{/if}}
+	fibercors "github.com/gofiber/fiber/v2/middleware/cors"
+	fiberlogger "github.com/gofiber/fiber/v2/middleware/logger"
+	fiberrecover "github.com/gofiber/fiber/v2/middleware/recover"
+{{/if}}
+{{#if (eq goWebFramework "chi")}}
+	"encoding/json"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
+{{/if}}
+{{#if (or (or (eq goOrm "gorm") (eq goOrm "sqlc")) (eq goOrm "ent"))}}
+
+	"{{projectName}}/internal/database"
+{{/if}}
+{{#if (or (eq auth "go-better-auth") (ne goAuth "none"))}}
+
+	appauth "{{projectName}}/internal/auth"
+{{/if}}
+{{#if (eq goLogging "zap")}}
+
+	"go.uber.org/zap"
+{{/if}}
+{{#if (eq goLogging "zerolog")}}
+
+	"github.com/rs/zerolog"
+{{/if}}
+{{#if (eq goLogging "slog")}}
+	"log/slog"
+{{/if}}
+	"github.com/joho/godotenv"
+{{#if (eq goApi "grpc-go")}}
+	"net"
+	"sync"
+
+	"{{projectName}}/proto"
+	"google.golang.org/grpc"
+{{/if}}
+)
+
+{{#if (eq goLogging "zap")}}
+var logger *zap.Logger
+
+func initLogger() {
+	var err error
+	logLevel := os.Getenv("LOG_LEVEL")
+	if logLevel == "production" {
+		logger, err = zap.NewProduction()
+	} else {
+		logger, err = zap.NewDevelopment()
+	}
+	if err != nil {
+		panic(err)
+	}
+}
+{{/if}}
+{{#if (eq goLogging "zerolog")}}
+var logger zerolog.Logger
+
+func initLogger() {
+	logLevel := os.Getenv("LOG_LEVEL")
+	if logLevel == "production" {
+		logger = zerolog.New(os.Stdout).With().Timestamp().Logger()
+	} else {
+		logger = zerolog.New(zerolog.ConsoleWriter{Out: os.Stderr}).With().Timestamp().Logger()
+	}
+}
+{{/if}}
+{{#if (eq goLogging "slog")}}
+var logger *slog.Logger
+
+func initLogger() {
+	logLevel := os.Getenv("LOG_LEVEL")
+	if logLevel == "production" {
+		logger = slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	} else {
+		logger = slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	}
+	slog.SetDefault(logger)
+}
+{{/if}}
+
+func main() {
+	// Load environment variables
+	godotenv.Load()
+
+{{#if (eq goLogging "zap")}}
+	// Initialize logger
+	initLogger()
+	defer logger.Sync()
+
+	logger.Info("Starting {{projectName}} server")
+{{/if}}
+{{#if (eq goLogging "zerolog")}}
+	// Initialize logger
+	initLogger()
+
+	logger.Info().Msg("Starting {{projectName}} server")
+{{/if}}
+{{#if (eq goLogging "slog")}}
+	// Initialize logger
+	initLogger()
+
+	logger.Info("Starting {{projectName}} server")
+{{/if}}
+
+{{#if (eq auth "go-better-auth")}}
+	authApp := appauth.New()
+{{#if (eq goLogging "zap")}}
+	logger.Info("GoBetterAuth initialized")
+{{/if}}
+{{#if (eq goLogging "zerolog")}}
+	logger.Info().Msg("GoBetterAuth initialized")
+{{/if}}
+{{#if (eq goLogging "slog")}}
+	logger.Info("GoBetterAuth initialized")
+{{/if}}
+{{/if}}
+
+{{#if (eq goAuth "casbin")}}
+	// Initialize Casbin authorization
+	if err := appauth.InitCasbin(); err != nil {
+{{#if (eq goLogging "zap")}}
+		logger.Fatal("Failed to initialize Casbin", zap.Error(err))
+{{else if (eq goLogging "zerolog")}}
+		logger.Fatal().Err(err).Msg("Failed to initialize Casbin")
+{{else if (eq goLogging "slog")}}
+		logger.Error("Failed to initialize Casbin", "error", err)
+		os.Exit(1)
+{{else}}
+		panic("Failed to initialize Casbin: " + err.Error())
+{{/if}}
+	}
+{{#if (eq goLogging "zap")}}
+	logger.Info("Casbin authorization initialized")
+{{/if}}
+{{#if (eq goLogging "zerolog")}}
+	logger.Info().Msg("Casbin authorization initialized")
+{{/if}}
+{{#if (eq goLogging "slog")}}
+	logger.Info("Casbin authorization initialized")
+{{/if}}
+{{/if}}
+
+{{#if (eq goAuth "jwt")}}
+	// JWT auth helper available via appauth.GenerateToken / appauth.ValidateToken
+	_ = appauth.ErrInvalidToken // ensure auth package is imported
+{{#if (eq goLogging "zap")}}
+	logger.Info("JWT authentication configured")
+{{/if}}
+{{#if (eq goLogging "zerolog")}}
+	logger.Info().Msg("JWT authentication configured")
+{{/if}}
+{{#if (eq goLogging "slog")}}
+	logger.Info("JWT authentication configured")
+{{/if}}
+{{/if}}
+
+{{#if (eq goOrm "gorm")}}
+	// Initialize database
+	db, err := database.InitDB()
+	if err != nil {
+{{#if (eq goLogging "zap")}}
+		logger.Fatal("Failed to connect to database", zap.Error(err))
+{{else if (eq goLogging "zerolog")}}
+		logger.Fatal().Err(err).Msg("Failed to connect to database")
+{{else if (eq goLogging "slog")}}
+		logger.Error("Failed to connect to database", "error", err)
+		os.Exit(1)
+{{else}}
+		panic("Failed to connect to database: " + err.Error())
+{{/if}}
+	}
+{{#if (eq goLogging "zap")}}
+	logger.Info("Database connected successfully")
+{{/if}}
+{{#if (eq goLogging "zerolog")}}
+	logger.Info().Msg("Database connected successfully")
+{{/if}}
+{{#if (eq goLogging "slog")}}
+	logger.Info("Database connected successfully")
+{{/if}}
+	_ = db // Use db in your handlers
+{{/if}}
+{{#if (eq goOrm "sqlc")}}
+	// Initialize database pool
+	pool, err := database.InitDB()
+	if err != nil {
+{{#if (eq goLogging "zap")}}
+		logger.Fatal("Failed to connect to database", zap.Error(err))
+{{else if (eq goLogging "zerolog")}}
+		logger.Fatal().Err(err).Msg("Failed to connect to database")
+{{else if (eq goLogging "slog")}}
+		logger.Error("Failed to connect to database", "error", err)
+		os.Exit(1)
+{{else}}
+		panic("Failed to connect to database: " + err.Error())
+{{/if}}
+	}
+	defer database.Close()
+{{#if (eq goLogging "zap")}}
+	logger.Info("Database pool connected successfully")
+{{/if}}
+{{#if (eq goLogging "zerolog")}}
+	logger.Info().Msg("Database pool connected successfully")
+{{/if}}
+{{#if (eq goLogging "slog")}}
+	logger.Info("Database pool connected successfully")
+{{/if}}
+	_ = pool // Use pool in your handlers
+{{/if}}
+{{#if (eq goOrm "ent")}}
+	// Initialize database (run `go generate ./ent` to use Ent client)
+	db, err := database.InitDB()
+	if err != nil {
+{{#if (eq goLogging "zap")}}
+		logger.Fatal("Failed to connect to database", zap.Error(err))
+{{else if (eq goLogging "zerolog")}}
+		logger.Fatal().Err(err).Msg("Failed to connect to database")
+{{else if (eq goLogging "slog")}}
+		logger.Error("Failed to connect to database", "error", err)
+		os.Exit(1)
+{{else}}
+		panic("Failed to connect to database: " + err.Error())
+{{/if}}
+	}
+	defer database.Close()
+{{#if (eq goLogging "zap")}}
+	logger.Info("Database connected successfully")
+{{/if}}
+{{#if (eq goLogging "zerolog")}}
+	logger.Info().Msg("Database connected successfully")
+{{/if}}
+{{#if (eq goLogging "slog")}}
+	logger.Info("Database connected successfully")
+{{/if}}
+	_ = db // Use db in your handlers
+{{/if}}
+
+{{#if (or (or (or (or (or (eq goWebFramework "gin") (eq goWebFramework "echo")) (eq goWebFramework "fiber")) (eq goWebFramework "chi")) (eq goApi "grpc-go")) (eq auth "go-better-auth"))}}
+	// Get host from environment
+	host := os.Getenv("HOST")
+	if host == "" {
+		host = "0.0.0.0"
+	}
+{{/if}}
+{{#if (or (or (or (or (eq goWebFramework "gin") (eq goWebFramework "echo")) (eq goWebFramework "fiber")) (eq goWebFramework "chi")) (eq auth "go-better-auth"))}}
+	// Get HTTP port from environment
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+	addr := host + ":" + port
+{{/if}}
+
+{{#if (eq goApi "grpc-go")}}
+	// Start gRPC and HTTP servers concurrently
+	var wg sync.WaitGroup
+	wg.Add(2)
+
+	// Start gRPC server
+	go func() {
+		defer wg.Done()
+		grpcPort := os.Getenv("GRPC_PORT")
+		if grpcPort == "" {
+			grpcPort = "50051"
+		}
+		grpcAddr := host + ":" + grpcPort
+{{#if (eq goLogging "zap")}}
+		logger.Info("Starting gRPC server", zap.String("address", grpcAddr))
+{{/if}}
+{{#if (eq goLogging "zerolog")}}
+		logger.Info().Str("address", grpcAddr).Msg("Starting gRPC server")
+{{/if}}
+{{#if (eq goLogging "slog")}}
+		logger.Info("Starting gRPC server", "address", grpcAddr)
+{{/if}}
+
+		lis, err := net.Listen("tcp", grpcAddr)
+		if err != nil {
+{{#if (eq goLogging "zap")}}
+			logger.Fatal("Failed to listen for gRPC", zap.Error(err))
+{{else if (eq goLogging "zerolog")}}
+			logger.Fatal().Err(err).Msg("Failed to listen for gRPC")
+{{else if (eq goLogging "slog")}}
+			logger.Error("Failed to listen for gRPC", "error", err)
+			os.Exit(1)
+{{else}}
+			panic("Failed to listen for gRPC: " + err.Error())
+{{/if}}
+		}
+
+		grpcServer := grpc.NewServer()
+		proto.RegisterGreeterServer(grpcServer, &proto.GreeterService{})
+		if err := grpcServer.Serve(lis); err != nil {
+{{#if (eq goLogging "zap")}}
+			logger.Fatal("Failed to serve gRPC", zap.Error(err))
+{{else if (eq goLogging "zerolog")}}
+			logger.Fatal().Err(err).Msg("Failed to serve gRPC")
+{{else if (eq goLogging "slog")}}
+			logger.Error("Failed to serve gRPC", "error", err)
+			os.Exit(1)
+{{else}}
+			panic("Failed to serve gRPC: " + err.Error())
+{{/if}}
+		}
+	}()
+
+	// Start HTTP server
+	go func() {
+		defer wg.Done()
+{{/if}}
+{{#if (eq goWebFramework "gin")}}
+{{#if (eq goLogging "zap")}}
+	logger.Info("Starting HTTP server", zap.String("address", addr))
+{{/if}}
+{{#if (eq goLogging "zerolog")}}
+	logger.Info().Str("address", addr).Msg("Starting HTTP server")
+{{/if}}
+{{#if (eq goLogging "slog")}}
+	logger.Info("Starting HTTP server", "address", addr)
+{{/if}}
+
+	// Create Gin router
+	r := gin.Default()
+
+{{#if (eq auth "go-better-auth")}}
+	r.Any("/api/auth", gin.WrapH(authApp.Handler()))
+	r.Any("/api/auth/*authPath", gin.WrapH(authApp.Handler()))
+{{/if}}
+
+	// Health check endpoint
+	r.GET("/health", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{
+			"status":  "ok",
+			"message": "Server is running",
+		})
+	})
+
+	// Root endpoint
+	r.GET("/", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{
+			"message": "Welcome to {{projectName}}!",
+		})
+	})
+
+	// Start server
+	if err := r.Run(addr); err != nil {
+{{#if (eq goLogging "zap")}}
+		logger.Fatal("Failed to start server", zap.Error(err))
+{{else if (eq goLogging "zerolog")}}
+		logger.Fatal().Err(err).Msg("Failed to start server")
+{{else if (eq goLogging "slog")}}
+		logger.Error("Failed to start server", "error", err)
+		os.Exit(1)
+{{else}}
+		panic("Failed to start server: " + err.Error())
+{{/if}}
+	}
+{{/if}}
+{{#if (eq goWebFramework "echo")}}
+{{#if (eq goLogging "zap")}}
+	logger.Info("Starting HTTP server", zap.String("address", addr))
+{{/if}}
+{{#if (eq goLogging "zerolog")}}
+	logger.Info().Str("address", addr).Msg("Starting HTTP server")
+{{/if}}
+{{#if (eq goLogging "slog")}}
+	logger.Info("Starting HTTP server", "address", addr)
+{{/if}}
+
+	// Create Echo instance
+	e := echo.New()
+
+	// Middleware
+	e.Use(middleware.Logger())
+	e.Use(middleware.Recover())
+	e.Use(middleware.CORS())
+
+{{#if (eq auth "go-better-auth")}}
+	e.Any("/api/auth", echo.WrapHandler(authApp.Handler()))
+	e.Any("/api/auth/*", echo.WrapHandler(authApp.Handler()))
+{{/if}}
+
+	// Health check endpoint
+	e.GET("/health", func(c echo.Context) error {
+		return c.JSON(http.StatusOK, map[string]string{
+			"status":  "ok",
+			"message": "Server is running",
+		})
+	})
+
+	// Root endpoint
+	e.GET("/", func(c echo.Context) error {
+		return c.JSON(http.StatusOK, map[string]string{
+			"message": "Welcome to {{projectName}}!",
+		})
+	})
+
+	// Start server
+	if err := e.Start(addr); err != nil && err != http.ErrServerClosed {
+{{#if (eq goLogging "zap")}}
+		logger.Fatal("Failed to start server", zap.Error(err))
+{{else if (eq goLogging "zerolog")}}
+		logger.Fatal().Err(err).Msg("Failed to start server")
+{{else if (eq goLogging "slog")}}
+		logger.Error("Failed to start server", "error", err)
+		os.Exit(1)
+{{else}}
+		panic("Failed to start server: " + err.Error())
+{{/if}}
+	}
+{{/if}}
+{{#if (eq goWebFramework "fiber")}}
+{{#if (eq goLogging "zap")}}
+	logger.Info("Starting HTTP server", zap.String("address", addr))
+{{/if}}
+{{#if (eq goLogging "zerolog")}}
+	logger.Info().Str("address", addr).Msg("Starting HTTP server")
+{{/if}}
+{{#if (eq goLogging "slog")}}
+	logger.Info("Starting HTTP server", "address", addr)
+{{/if}}
+
+	// Create Fiber app
+	app := fiber.New()
+
+	// Middleware
+	app.Use(fiberlogger.New())
+	app.Use(fiberrecover.New())
+	app.Use(fibercors.New())
+
+{{#if (eq auth "go-better-auth")}}
+	app.All("/api/auth", adaptor.HTTPHandler(authApp.Handler()))
+	app.All("/api/auth/*", adaptor.HTTPHandler(authApp.Handler()))
+{{/if}}
+
+	// Health check endpoint
+	app.Get("/health", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{
+			"status":  "ok",
+			"message": "Server is running",
+		})
+	})
+
+	// Root endpoint
+	app.Get("/", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{
+			"message": "Welcome to {{projectName}}!",
+		})
+	})
+
+	// Start server
+	if err := app.Listen(addr); err != nil {
+{{#if (eq goLogging "zap")}}
+		logger.Fatal("Failed to start server", zap.Error(err))
+{{else if (eq goLogging "zerolog")}}
+		logger.Fatal().Err(err).Msg("Failed to start server")
+{{else if (eq goLogging "slog")}}
+		logger.Error("Failed to start server", "error", err)
+		os.Exit(1)
+{{else}}
+		panic("Failed to start server: " + err.Error())
+{{/if}}
+	}
+{{/if}}
+{{#if (eq goWebFramework "chi")}}
+{{#if (eq goLogging "zap")}}
+	logger.Info("Starting HTTP server", zap.String("address", addr))
+{{/if}}
+{{#if (eq goLogging "zerolog")}}
+	logger.Info().Str("address", addr).Msg("Starting HTTP server")
+{{/if}}
+{{#if (eq goLogging "slog")}}
+	logger.Info("Starting HTTP server", "address", addr)
+{{/if}}
+
+	// Create Chi router
+	r := chi.NewRouter()
+
+	// Middleware
+	r.Use(middleware.Logger)
+	r.Use(middleware.Recoverer)
+
+{{#if (eq auth "go-better-auth")}}
+	r.Handle("/api/auth", authApp.Handler())
+	r.Handle("/api/auth/*", authApp.Handler())
+{{/if}}
+
+	// Health check endpoint
+	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		json.NewEncoder(w).Encode(map[string]string{
+			"status":  "ok",
+			"message": "Server is running",
+		})
+	})
+
+	// Root endpoint
+	r.Get("/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		json.NewEncoder(w).Encode(map[string]string{
+			"message": "Welcome to {{projectName}}!",
+		})
+	})
+
+	// Start server
+	if err := http.ListenAndServe(addr, r); err != nil && err != http.ErrServerClosed {
+{{#if (eq goLogging "zap")}}
+		logger.Fatal("Failed to start server", zap.Error(err))
+{{else if (eq goLogging "zerolog")}}
+		logger.Fatal().Err(err).Msg("Failed to start server")
+{{else if (eq goLogging "slog")}}
+		logger.Error("Failed to start server", "error", err)
+		os.Exit(1)
+{{else}}
+		panic("Failed to start server: " + err.Error())
+{{/if}}
+	}
+{{/if}}
+{{#if (eq goWebFramework "none")}}
+{{#if (eq auth "go-better-auth")}}
+{{#if (eq goLogging "zap")}}
+	logger.Info("Starting HTTP server", zap.String("address", addr))
+{{/if}}
+{{#if (eq goLogging "zerolog")}}
+	logger.Info().Str("address", addr).Msg("Starting HTTP server")
+{{/if}}
+{{#if (eq goLogging "slog")}}
+	logger.Info("Starting HTTP server", "address", addr)
+{{/if}}
+
+	mux := http.NewServeMux()
+	mux.Handle("/api/auth", authApp.Handler())
+	mux.Handle("/api/auth/", authApp.Handler())
+	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"status":"ok","message":"Server is running"}`))
+	})
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" {
+			http.NotFound(w, r)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"message":"Welcome to {{projectName}}!"}`))
+	})
+
+	server := &http.Server{
+		Addr:    addr,
+		Handler: mux,
+	}
+
+	if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+{{#if (eq goLogging "zap")}}
+		logger.Fatal("Failed to start server", zap.Error(err))
+{{else if (eq goLogging "zerolog")}}
+		logger.Fatal().Err(err).Msg("Failed to start server")
+{{else if (eq goLogging "slog")}}
+		logger.Error("Failed to start server", "error", err)
+		os.Exit(1)
+{{else}}
+		panic("Failed to start server: " + err.Error())
+{{/if}}
+	}
+{{else}}
+{{#if (eq goLogging "zap")}}
+	logger.Info("{{projectName}} started")
+	logger.Info("Add a web framework (gin, echo, fiber, or chi) to start building your API")
+{{else if (eq goLogging "zerolog")}}
+	logger.Info().Msg("{{projectName}} started")
+	logger.Info().Msg("Add a web framework (gin, echo, fiber, or chi) to start building your API")
+{{else if (eq goLogging "slog")}}
+	logger.Info("{{projectName}} started")
+	logger.Info("Add a web framework (gin, echo, fiber, or chi) to start building your API")
+{{else}}
+	println("{{projectName}} started")
+	println("Add a web framework (gin, echo, fiber, or chi) to start building your API")
+{{/if}}
+{{/if}}
+{{/if}}
+{{#if (eq goApi "grpc-go")}}
+	}()
+
+	wg.Wait()
+{{/if}}
+}

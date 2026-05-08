@@ -1,0 +1,39 @@
+[package]
+name = "{{projectName}}-tui"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "Terminal user interface for {{projectName}}"
+
+[dependencies]
+# TUI framework
+ratatui.workspace = true
+crossterm.workspace = true
+
+# Async runtime
+tokio.workspace = true
+
+# Serialization
+serde.workspace = true
+serde_json.workspace = true
+
+# Error handling
+{{#if (eq rustErrorHandling "anyhow-thiserror")}}
+anyhow.workspace = true
+{{else if (eq rustErrorHandling "eyre")}}
+eyre.workspace = true
+color-eyre.workspace = true
+{{/if}}
+
+# Logging
+tracing.workspace = true
+tracing-subscriber.workspace = true
+tracing-appender.workspace = true
+
+# Environment
+dotenvy.workspace = true
+
+[[bin]]
+name = "tui"
+path = "src/main.rs"

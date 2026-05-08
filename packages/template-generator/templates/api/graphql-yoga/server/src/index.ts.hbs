@@ -1,0 +1,13 @@
+import { createYoga } from "graphql-yoga";
+import { schema } from "./graphql/schema{{#if (eq backend "adonisjs")}}.js{{/if}}";
+import type { PothosContext } from "./graphql/builder{{#if (eq backend "adonisjs")}}.js{{/if}}";
+
+export { schema };
+export type { PothosContext };
+
+export function createGraphQLHandler(contextFactory: (request: Request) => PothosContext | Promise<PothosContext>) {
+  return createYoga<Record<string, unknown>, PothosContext>({
+    schema,
+    context: ({ request }) => contextFactory(request),
+  });
+}

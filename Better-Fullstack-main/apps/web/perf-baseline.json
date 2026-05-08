@@ -1,0 +1,17 @@
+{
+  "updatedAt": "2026-04-29T11:49:23.224Z",
+  "metrics": {
+    "mainJsGzip": 52802,
+    "mainCssGzip": 23271,
+    "stackBuilderJsGzip": 103692,
+    "largestJsGzip": 516002,
+    "totalJsGzip": 1240226
+  },
+  "budgets": {
+    "mainJsGzip": 4096,
+    "mainCssGzip": 2048,
+    "stackBuilderJsGzip": 12288,
+    "largestJsGzip": 20480,
+    "totalJsGzip": 30720
+  }
+}

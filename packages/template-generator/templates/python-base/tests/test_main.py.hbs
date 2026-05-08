@@ -1,0 +1,486 @@
+"""Tests for main application."""
+
+{{#if (eq pythonWebFramework "fastapi")}}
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import app
+
+
+@pytest.fixture
+def client():
+    """Create a test client."""
+    return TestClient(app)
+
+
+def test_root(client):
+    """Test root endpoint."""
+    response = client.get("/")
+    assert response.status_code == 200
+    assert response.json() == {"message": "Welcome to {{projectName}}!"}
+
+
+def test_health(client):
+    """Test health endpoint."""
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "healthy"}
+{{#if (includes pythonAi "langchain")}}
+
+
+def test_langchain_chat_endpoint_validation(client):
+    """Test LangChain chat endpoint validates request body."""
+    # Test missing message field
+    response = client.post("/ai/chat", json={})
+    assert response.status_code == 422
+
+
+def test_langchain_chat_endpoint_with_history_validation(client):
+    """Test LangChain chat endpoint validates history format."""
+    # Test with invalid history format (missing required fields)
+    response = client.post(
+        "/ai/chat",
+        json={
+            "message": "Hello",
+            "history": [{"invalid": "field"}],
+        },
+    )
+    assert response.status_code == 422
+
+
+def test_langchain_completion_endpoint_validation(client):
+    """Test LangChain completion endpoint validates request body."""
+    # Test missing prompt field
+    response = client.post("/ai/completion", json={})
+    assert response.status_code == 422
+
+
+def test_langchain_completion_temperature_validation(client):
+    """Test LangChain completion endpoint validates temperature range."""
+    # Test temperature out of range
+    response = client.post(
+        "/ai/completion",
+        json={"prompt": "Hello", "temperature": 3.0},
+    )
+    assert response.status_code == 422
+{{/if}}
+{{#if (includes pythonAi "llamaindex")}}
+
+
+def test_llamaindex_chat_endpoint_validation(client):
+    """Test LlamaIndex chat endpoint validates request body."""
+    # Test missing message field
+    response = client.post("/ai/llamaindex/chat", json={})
+    assert response.status_code == 422
+
+
+def test_llamaindex_chat_endpoint_with_history_validation(client):
+    """Test LlamaIndex chat endpoint validates history format."""
+    # Test with invalid history format (missing required fields)
+    response = client.post(
+        "/ai/llamaindex/chat",
+        json={
+            "message": "Hello",
+            "history": [{"invalid": "field"}],
+        },
+    )
+    assert response.status_code == 422
+
+
+def test_llamaindex_completion_endpoint_validation(client):
+    """Test LlamaIndex completion endpoint validates request body."""
+    # Test missing prompt field
+    response = client.post("/ai/llamaindex/completion", json={})
+    assert response.status_code == 422
+
+
+def test_llamaindex_completion_temperature_validation(client):
+    """Test LlamaIndex completion endpoint validates temperature range."""
+    # Test temperature out of range
+    response = client.post(
+        "/ai/llamaindex/completion",
+        json={"prompt": "Hello", "temperature": 3.0},
+    )
+    assert response.status_code == 422
+{{/if}}
+{{#if (includes pythonAi "openai-sdk")}}
+
+
+def test_openai_chat_endpoint_validation(client):
+    """Test OpenAI chat endpoint validates request body."""
+    # Test missing message field
+    response = client.post("/ai/openai/chat", json={})
+    assert response.status_code == 422
+
+
+def test_openai_chat_endpoint_with_history_validation(client):
+    """Test OpenAI chat endpoint validates history format."""
+    # Test with invalid history format (missing required fields)
+    response = client.post(
+        "/ai/openai/chat",
+        json={
+            "message": "Hello",
+            "history": [{"invalid": "field"}],
+        },
+    )
+    assert response.status_code == 422
+
+
+def test_openai_completion_endpoint_validation(client):
+    """Test OpenAI completion endpoint validates request body."""
+    # Test missing prompt field
+    response = client.post("/ai/openai/completion", json={})
+    assert response.status_code == 422
+
+
+def test_openai_completion_temperature_validation(client):
+    """Test OpenAI completion endpoint validates temperature range."""
+    # Test temperature out of range
+    response = client.post(
+        "/ai/openai/completion",
+        json={"prompt": "Hello", "temperature": 3.0},
+    )
+    assert response.status_code == 422
+{{/if}}
+{{#if (includes pythonAi "anthropic-sdk")}}
+
+
+def test_anthropic_chat_endpoint_validation(client):
+    """Test Anthropic chat endpoint validates request body."""
+    # Test missing message field
+    response = client.post("/ai/anthropic/chat", json={})
+    assert response.status_code == 422
+
+
+def test_anthropic_chat_endpoint_with_history_validation(client):
+    """Test Anthropic chat endpoint validates history format."""
+    # Test with invalid history format (missing required fields)
+    response = client.post(
+        "/ai/anthropic/chat",
+        json={
+            "message": "Hello",
+            "history": [{"invalid": "field"}],
+        },
+    )
+    assert response.status_code == 422
+
+
+def test_anthropic_completion_endpoint_validation(client):
+    """Test Anthropic completion endpoint validates request body."""
+    # Test missing prompt field
+    response = client.post("/ai/anthropic/completion", json={})
+    assert response.status_code == 422
+
+
+def test_anthropic_completion_temperature_validation(client):
+    """Test Anthropic completion endpoint validates temperature range."""
+    # Test temperature out of range (Anthropic max is 1.0)
+    response = client.post(
+        "/ai/anthropic/completion",
+        json={"prompt": "Hello", "temperature": 1.5},
+    )
+    assert response.status_code == 422
+{{/if}}
+{{#if (includes pythonAi "langgraph")}}
+
+
+def test_langgraph_chat_endpoint_validation(client):
+    """Test LangGraph chat endpoint validates request body."""
+    # Test missing message field
+    response = client.post("/ai/langgraph/chat", json={})
+    assert response.status_code == 422
+
+
+def test_langgraph_chat_endpoint_with_history_validation(client):
+    """Test LangGraph chat endpoint validates history format."""
+    # Test with invalid history format (missing required fields)
+    response = client.post(
+        "/ai/langgraph/chat",
+        json={
+            "message": "Hello",
+            "history": [{"invalid": "field"}],
+        },
+    )
+    assert response.status_code == 422
+
+
+def test_langgraph_agent_endpoint_validation(client):
+    """Test LangGraph agent endpoint validates request body."""
+    # Test missing message field
+    response = client.post("/ai/langgraph/agent", json={})
+    assert response.status_code == 422
+
+
+def test_langgraph_agent_max_iterations_validation(client):
+    """Test LangGraph agent endpoint validates max_iterations range."""
+    # Test max_iterations out of range
+    response = client.post(
+        "/ai/langgraph/agent",
+        json={"message": "Hello", "max_iterations": 100},
+    )
+    assert response.status_code == 422
+
+
+def test_langgraph_completion_endpoint_validation(client):
+    """Test LangGraph completion endpoint validates request body."""
+    # Test missing prompt field
+    response = client.post("/ai/langgraph/completion", json={})
+    assert response.status_code == 422
+
+
+def test_langgraph_completion_temperature_validation(client):
+    """Test LangGraph completion endpoint validates temperature range."""
+    # Test temperature out of range
+    response = client.post(
+        "/ai/langgraph/completion",
+        json={"prompt": "Hello", "temperature": 3.0},
+    )
+    assert response.status_code == 422
+{{/if}}
+{{#if (includes pythonAi "crewai")}}
+
+
+def test_crewai_research_endpoint_validation(client):
+    """Test CrewAI research endpoint validates request body."""
+    # Test missing topic field
+    response = client.post("/ai/crewai/research", json={})
+    assert response.status_code == 422
+
+
+def test_crewai_research_endpoint_empty_topic_validation(client):
+    """Test CrewAI research endpoint validates topic is not empty."""
+    # Test with empty topic
+    response = client.post(
+        "/ai/crewai/research",
+        json={"topic": ""},
+    )
+    assert response.status_code == 422
+
+
+def test_crewai_analysis_endpoint_validation(client):
+    """Test CrewAI analysis endpoint validates request body."""
+    # Test missing data field
+    response = client.post("/ai/crewai/analysis", json={})
+    assert response.status_code == 422
+
+
+def test_crewai_analysis_endpoint_empty_data_validation(client):
+    """Test CrewAI analysis endpoint validates data is not empty."""
+    # Test with empty data
+    response = client.post(
+        "/ai/crewai/analysis",
+        json={"data": ""},
+    )
+    assert response.status_code == 422
+
+
+def test_crewai_custom_endpoint_validation(client):
+    """Test CrewAI custom endpoint validates request body."""
+    # Test missing required fields
+    response = client.post("/ai/crewai/custom", json={})
+    assert response.status_code == 422
+
+
+def test_crewai_custom_endpoint_missing_expected_output_validation(client):
+    """Test CrewAI custom endpoint validates expected_output is required."""
+    # Test missing expected_output
+    response = client.post(
+        "/ai/crewai/custom",
+        json={"task_description": "Do something"},
+    )
+    assert response.status_code == 422
+
+
+def test_crewai_completion_endpoint_validation(client):
+    """Test CrewAI completion endpoint validates request body."""
+    # Test missing prompt field
+    response = client.post("/ai/crewai/completion", json={})
+    assert response.status_code == 422
+
+
+def test_crewai_completion_endpoint_empty_prompt_validation(client):
+    """Test CrewAI completion endpoint validates prompt is not empty."""
+    # Test with empty prompt
+    response = client.post(
+        "/ai/crewai/completion",
+        json={"prompt": ""},
+    )
+    assert response.status_code == 422
+{{/if}}
+{{#if (and (eq pythonOrm "none") (eq pythonValidation "pydantic"))}}
+
+
+def test_create_item(client):
+    """Test creating an item with valid data."""
+    response = client.post(
+        "/items",
+        json={"name": "Test Item", "description": "A test item", "price": 9.99, "quantity": 5},
+    )
+    assert response.status_code == 201
+    data = response.json()
+    assert data["name"] == "Test Item"
+    assert data["price"] == 9.99
+    assert data["quantity"] == 5
+    assert "id" in data
+
+
+def test_create_item_validation_error(client):
+    """Test validation error for invalid item data."""
+    # Price must be positive
+    response = client.post(
+        "/items",
+        json={"name": "Test Item", "price": -1.0},
+    )
+    assert response.status_code == 422
+
+
+def test_create_item_missing_required_field(client):
+    """Test validation error for missing required field."""
+    response = client.post(
+        "/items",
+        json={"description": "No name or price"},
+    )
+    assert response.status_code == 422
+
+
+def test_list_items(client):
+    """Test listing items."""
+    # Create an item first
+    client.post("/items", json={"name": "Item 1", "price": 10.0})
+    response = client.get("/items")
+    assert response.status_code == 200
+    assert isinstance(response.json(), list)
+
+
+def test_get_item_not_found(client):
+    """Test getting non-existent item."""
+    response = client.get("/items/99999")
+    assert response.status_code == 404
+
+
+def test_send_message(client):
+    """Test sending a contact message with validated email."""
+    response = client.post(
+        "/contact",
+        json={
+            "email": "test@example.com",
+            "subject": "Test Subject",
+            "content": "Test message content",
+        },
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["success"] is True
+    assert "test@example.com" in data["message"]
+
+
+def test_send_message_invalid_email(client):
+    """Test validation error for invalid email."""
+    response = client.post(
+        "/contact",
+        json={
+            "email": "not-an-email",
+            "subject": "Test Subject",
+            "content": "Test message content",
+        },
+    )
+    assert response.status_code == 422
+{{/if}}
+{{#if (eq pythonGraphql "strawberry")}}
+
+
+def test_graphql_endpoint(client):
+    """Test GraphQL endpoint returns data."""
+    query = '{ "query": "{ books { title author } }" }'
+    response = client.post("/graphql", content=query, headers={"Content-Type": "application/json"})
+    assert response.status_code == 200
+    data = response.json()
+    assert "data" in data
+    assert "books" in data["data"]
+{{/if}}
+{{/if}}
+{{#if (eq pythonWebFramework "django")}}
+import pytest
+from django.test import Client
+
+
+@pytest.fixture
+def client():
+    """Create a test client."""
+    return Client()
+
+
+def test_root(client):
+    """Test root endpoint."""
+    response = client.get("/")
+    assert response.status_code == 200
+    assert response.json() == {"message": "Welcome to {{projectName}}!"}
+
+
+def test_health(client):
+    """Test health endpoint."""
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "healthy"}
+{{/if}}
+{{#if (eq pythonWebFramework "flask")}}
+import pytest
+
+from app.main import app
+
+
+@pytest.fixture
+def client():
+    """Create a test client."""
+    app.config["TESTING"] = True
+    with app.test_client() as client:
+        yield client
+
+
+def test_root(client):
+    """Test root endpoint."""
+    response = client.get("/")
+    assert response.status_code == 200
+    assert response.get_json() == {"message": "Welcome to {{projectName}}!"}
+
+
+def test_health(client):
+    """Test health endpoint."""
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.get_json() == {"status": "healthy"}
+{{/if}}
+{{#if (eq pythonWebFramework "litestar")}}
+import pytest
+from litestar.testing import TestClient
+
+from app.main import app
+
+
+@pytest.fixture
+def client():
+    """Create a test client."""
+    with TestClient(app=app) as client:
+        yield client
+
+
+def test_root(client):
+    """Test root endpoint."""
+    response = client.get("/")
+    assert response.status_code == 200
+    assert response.json() == {"message": "Hello from Litestar!"}
+
+
+def test_health(client):
+    """Test health endpoint."""
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+{{/if}}
+{{#if (eq pythonWebFramework "none")}}
+def test_main():
+    """Test main module imports correctly."""
+    from app import main
+
+    assert main is not None
+{{/if}}

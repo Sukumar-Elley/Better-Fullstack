@@ -1,0 +1,38 @@
+import type { APIRoute } from "astro";
+import { tsr } from "@ts-rest/serverless";
+import { contract } from "@{{projectName}}/api/index";
+import { createRouter } from "@{{projectName}}/api/routers";
+import { createContext } from "@{{projectName}}/api/context";
+{{#if (eq auth "better-auth")}}
+import { auth } from "@/lib/auth";
+{{/if}}
+
+const handler = tsr.router(contract, async (args) => {
+{{#if (eq auth "better-auth")}}
+  const request = args.request;
+  const session = await auth.api.getSession({
+    headers: request.headers,
+  });
+  const ctx = createContext(args.astroContext, session);
+{{else}}
+  const ctx = createContext(args.astroContext);
+{{/if}}
+  const router = createRouter(ctx);
+
+  // Handle routes
+  const path = args.appRoute.path;
+  if (path === "/health") {
+    return router.healthCheck();
+  }
+{{#if (eq auth "better-auth")}}
+  if (path === "/private") {
+    return router.privateData();
+  }
+{{/if}}
+
+  return { status: 404 as const, body: { message: "Not found" } };
+});
+
+export const ALL: APIRoute = async (context) => {
+  return handler.fetch(context.request, { astroContext: context });
+};

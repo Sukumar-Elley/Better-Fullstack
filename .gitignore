@@ -1,0 +1,72 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# Dependencies
+node_modules
+.pnp
+.pnp.js
+
+# Local env files
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Testing
+coverage
+
+# Turbo
+.turbo
+
+# Vercel
+.vercel
+
+# Build Outputs
+out/
+build
+dist
+.output
+.nitro
+.astro
+
+
+# Debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Other lockfiles (project uses bun)
+pnpm-lock.yaml
+package-lock.json
+yarn.lock
+
+# Misc
+.DS_Store
+*.pem
+.vscode
+.env*.local
+
+.smoke
+.smoke-e2e
+.smoke-output
+.smoke-manifest.json
+reports/
+COMPARISON-PLAN.md
+
+.idea
+
+templates-binary
+
+# Auto-generated at build time (avoids merge conflicts)
+packages/template-generator/src/templates.generated.ts
+apps/web/public/docs/
+
+# Ralph (autonomous agent loop)
+scripts/ralph/
+.ralphy
+# Ignore root-level test folder used by Claude for combo testing
+/test/
+# Ignore Claude Code worktrees (ephemeral isolated branches)
+.claude/worktrees/
+testing/.validate-r4/
+testing/.verify-*/

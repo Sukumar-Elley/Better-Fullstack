@@ -1,0 +1,44 @@
+import { QueryClient } from "@tanstack/react-query";
+import { createClient, type InferClient } from "@garph/gqty";
+import {
+  createGeneratedSchema,
+  createScalarsEnumsHash,
+} from "@garph/gqty/dist/utils";
+import {
+  g,
+  buildSchema,
+  queryType,
+  mutationType,
+} from "@{{projectName}}/api/index";
+
+export const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 2,
+      staleTime: 1000 * 60,
+    },
+  },
+});
+
+const schema = buildSchema({ g, resolvers: {} });
+const generatedSchema = createGeneratedSchema(schema);
+const scalarsEnumsHash = createScalarsEnumsHash(schema);
+
+type Schema = InferClient<{ query: typeof queryType; mutation: typeof mutationType }>;
+
+export const client = createClient<Schema>({
+  generatedSchema,
+  scalarsEnumsHash,
+  url: "/api/graphql",
+{{#if (eq auth "better-auth")}}
+  credentials: "include",
+{{/if}}
+});
+
+export const { query, mutation, resolved } = client;
+
+export async function graphqlFetcher<T>(
+  fn: () => T | Promise<T>
+): Promise<T> {
+  return resolved(fn);
+}
